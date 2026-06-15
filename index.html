@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Quick Notes </title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+*{
+    font-family:'Poppins',sans-serif;
+}
+
+body{
+    background:linear-gradient(
+        135deg,
+        #eff6ff,
+        #f8fafc,
+        #e0e7ff
+    );
+}
+
+.glass{
+    backdrop-filter:blur(20px);
+    background:rgba(255,255,255,.7);
+    border:1px solid rgba(255,255,255,.3);
+}
+
+.note-card{
+    transition:.3s;
+}
+
+.note-card:hover{
+    transform:translateY(-6px);
+}
+
+.fade-in{
+    animation:fade .5s ease;
+}
+
+@keyframes fade{
+    from{
+        opacity:0;
+        transform:translateY(20px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+.toast{
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    background:#22c55e;
+    color:white;
+    padding:14px 20px;
+    border-radius:12px;
+    display:none;
+    z-index:999;
+}
+</style>
+</head>
+
+<body>
+
+<div class="flex min-h-screen">
+
+    <!-- SIDEBAR -->
+    <aside class="w-64 bg-blue-600 text-white p-6 hidden md:block">
+
+        <h1 class="text-3xl font-bold mb-8">
+            📝 Notes Pro
+        </h1>
+
+        <nav class="space-y-3">
+
+            <div class="bg-white/20 p-3 rounded-xl">
+                Dashboard
+            </div>
+
+            <div class="bg-white/10 p-3 rounded-xl">
+                All Notes
+            </div>
+
+            <div class="bg-white/10 p-3 rounded-xl">
+                Personal
+            </div>
+
+            <div class="bg-white/10 p-3 rounded-xl">
+                Work
+            </div>
+
+            <div class="bg-white/10 p-3 rounded-xl">
+                Study
+            </div>
+
+        </nav>
+
+    </aside>
+
+    <!-- MAIN -->
+    <main class="flex-1 p-6">
+
+        <!-- HEADER -->
+        <div class="flex justify-between items-center mb-6">
+
+            <div>
+
+                <h2 class="text-4xl font-bold">
+                    Welcome Back 👋
+                </h2>
+
+                <p class="text-slate-500">
+                    Manage your notes efficiently
+                </p>
+
+            </div>
+
+            <button
+                onclick="toggleTheme()"
+                class="bg-slate-900 text-white px-4 py-2 rounded-xl">
+                🌙 Theme
+            </button>
+
+        </div>
+
+        <!-- STATS -->
+        <div class="grid md:grid-cols-4 gap-4 mb-6">
+
+            <div class="glass p-5 rounded-2xl">
+                <p class="text-slate-500">
+                    Total Notes
+                </p>
+
+                <h3 id="totalNotes"
+                    class="text-3xl font-bold">
+                    0
+                </h3>
+            </div>
+
+            <div class="glass p-5 rounded-2xl">
+                <p class="text-slate-500">
+                    Work
+                </p>
+
+                <h3 id="workNotes"
+                    class="text-3xl font-bold">
+                    0
+                </h3>
+            </div>
+
+            <div class="glass p-5 rounded-2xl">
+                <p class="text-slate-500">
+                    Personal
+                </p>
+
+                <h3 id="personalNotes"
+                    class="text-3xl font-bold">
+                    0
+                </h3>
+            </div>
+
+            <div class="glass p-5 rounded-2xl">
+                <p class="text-slate-500">
+                    Study
+                </p>
+
+                <h3 id="studyNotes"
+                    class="text-3xl font-bold">
+                    0
+                </h3>
+            </div>
+
+        </div>
+
+        <!-- FORM -->
+        <div class="glass p-6 rounded-2xl mb-6">
+
+            <h3 class="text-xl font-semibold mb-4">
+                Create Note
+            </h3>
+
+            <input
+                id="title"
+                placeholder="Title"
+                class="w-full p-3 rounded-xl border mb-3">
+
+            <select
+                id="category"
+                class="w-full p-3 rounded-xl border mb-3">
+
+                <option>Work</option>
+                <option>Personal</option>
+                <option>Study</option>
+
+            </select>
+
+            <textarea
+                id="content"
+                placeholder="Write your note..."
+                class="w-full p-3 rounded-xl border h-32 mb-3"></textarea>
+
+            <button
+                onclick="saveNote()"
+                class="bg-blue-600 text-white px-5 py-3 rounded-xl">
+                Save Note
+            </button>
+
+        </div>
+
+        <!-- SEARCH -->
+        <input
+            id="search"
+            onkeyup="loadNotes()"
+            placeholder="🔍 Search Notes"
+            class="w-full p-4 rounded-2xl border mb-6">
+
+        <!-- NOTES -->
+        <div
+            id="notes"
+            class="grid gap-4">
+        </div>
+
+    </main>
+
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+
+let editId=null;
+
+function toast(msg){
+
+    const t=document.getElementById("toast");
+
+    t.innerText=msg;
+
+    t.style.display="block";
+
+    setTimeout(()=>{
+        t.style.display="none";
+    },2500);
+}
+
+function toggleTheme(){
+
+    document.body.classList.toggle("dark");
+
+    if(document.body.classList.contains("dark")){
+
+        document.body.style.background=
+        "#0f172a";
+
+        document.body.style.color="white";
+
+    }else{
+
+        document.body.style.background=
+        "linear-gradient(135deg,#eff6ff,#f8fafc,#e0e7ff)";
+
+        document.body.style.color="black";
+    }
+}
+
+async function loadStats(){
+
+    const res=await fetch("/stats");
+    const data=await res.json();
+
+    totalNotes.innerText=data.total;
+    workNotes.innerText=data.work;
+    personalNotes.innerText=data.personal;
+    studyNotes.innerText=data.study;
+}
+
+async function saveNote(){
+
+    const payload={
+        id:editId,
+        title:title.value,
+        content:content.value,
+        category:category.value
+    };
+
+    await fetch("/save",{
+        method:"POST",
+        headers:{
+            "Content-Type":"application/json"
+        },
+        body:JSON.stringify(payload)
+    });
+
+    title.value="";
+    content.value="";
+    editId=null;
+
+    toast("Note Saved");
+
+    loadNotes();
+    loadStats();
+}
+
+function editNote(note){
+
+    editId=note.id;
+
+    title.value=note.title;
+    content.value=note.content;
+    category.value=note.category;
+
+    window.scrollTo({
+        top:0,
+        behavior:"smooth"
+    });
+}
+
+async function deleteNote(id){
+
+    if(!confirm("Delete Note?"))
+        return;
+
+    await fetch("/delete/"+id,{
+        method:"DELETE"
+    });
+
+    toast("Note Deleted");
+
+    loadNotes();
+    loadStats();
+}
+
+async function loadNotes(){
+
+    const q=search.value.toLowerCase();
+
+    const res=await fetch("/notes");
+    const notesData=await res.json();
+
+    let html="";
+
+    const filtered=
+    notesData.filter(note=>
+
+        note.title.toLowerCase().includes(q)
+
+        ||
+
+        note.content.toLowerCase().includes(q)
+    );
+
+    if(filtered.length===0){
+
+        html=`
+        <div class="glass p-10 rounded-2xl text-center">
+            <h2 class="text-3xl">
+                📒
+            </h2>
+
+            <p>No Notes Found</p>
+        </div>
+        `;
+    }
+
+    filtered.forEach(note=>{
+
+        html+=`
+
+        <div class="glass note-card fade-in p-5 rounded-2xl">
+
+            <div class="flex justify-between">
+
+                <h3 class="font-bold text-xl">
+                    ${note.title}
+                </h3>
+
+                <span class="bg-blue-100 text-blue-600 px-3 py-1 rounded-full text-sm">
+                    ${note.category}
+                </span>
+
+            </div>
+
+            <p class="mt-3 text-slate-600">
+                ${note.content}
+            </p>
+
+            <div class="flex justify-between mt-4">
+
+                <small>
+                    ${note.created_at}
+                </small>
+
+                <div class="space-x-2">
+
+                    <button
+                    onclick='editNote(${JSON.stringify(note)})'
+                    class="bg-amber-500 text-white px-3 py-2 rounded-lg">
+                    Edit
+                    </button>
+
+                    <button
+                    onclick="deleteNote(${note.id})"
+                    class="bg-red-500 text-white px-3 py-2 rounded-lg">
+                    Delete
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+        `;
+    });
+
+    notes.innerHTML=html;
+}
+
+loadNotes();
+loadStats();
+
+</script>
+
+</body>
+</html>
